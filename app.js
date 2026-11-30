@@ -4,7 +4,6 @@
 
 const KEYS = {
   user: 'webpc.user',
-  pin: 'webpc.pin',
   devices: 'webpc.devices',
   gateway: 'webpc.gateway',
   deviceId: 'webpc.deviceId',
@@ -27,12 +26,6 @@ function write(key, value) {
   } catch {
     /* storage blocked — the portal still works for this visit */
   }
-}
-
-function clear(key) {
-  try {
-    localStorage.removeItem(key);
-  } catch {}
 }
 
 function escapeHtml(value) {
@@ -71,10 +64,6 @@ function ensureDeviceId() {
     write(KEYS.deviceId, state.deviceId);
   }
   return state.deviceId;
-}
-
-function savedPin() {
-  return read(KEYS.pin, null);
 }
 
 function persist() {
@@ -123,7 +112,7 @@ function renderGreeting() {
   const first = state.user ? state.user.split(' ')[0] : '';
   $('#greeting').textContent = `${part}${first ? ', ' + first : ''}.`;
   $('#subgreeting').textContent = `${state.machine.os} · ${state.machine.browser} seen from this browser. Everything below is detected here, live.`;
-  $('#whoami').textContent = state.user || 'guest';
+  $('#whoami').textContent = state.user || 'local session';
 }
 
 function renderSpecs() {
@@ -196,7 +185,7 @@ function renderGrid() {
     `<button class="pc add" type="button" data-action="add">
        <span class="plus" aria-hidden="true">+</span>
        <span>Add a computer</span>
-       <span class="muted small">Sign in there, or paste its address</span>
+       <span class="muted small">Paste its address</span>
      </button>`;
 }
 
@@ -206,74 +195,13 @@ function renderAll() {
   renderGrid();
 }
 
-/* ── sign in / sign out ─────────────────────────────────────────────────── */
-
-function showApp() {
-  $('#gate').hidden = true;
-  $('#app').hidden = false;
-  renderAll();
-}
-
-function showGate(message) {
-  $('#app').hidden = true;
-  $('#gate').hidden = false;
-  const error = $('#gate-error');
-  if (message) {
-    error.textContent = message;
-    error.hidden = false;
-  } else {
-    error.hidden = true;
-  }
-  const nameField = $('#gate-name');
-  if (state.user) nameField.value = state.user;
-  nameField.focus();
-}
+/* ── boot: detect this machine and show the dashboard ───────────────────── */
 
 async function start() {
   state.machine = await detectMachine();
   ensureDeviceId();
-
-  if (state.user && savedPin()) {
-    registerThisMachine();
-    showApp();
-    return;
-  }
-  showGate();
-}
-
-$('#gate-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  const name = $('#gate-name').value.trim();
-  const pin = $('#gate-pin').value;
-  const stored = savedPin();
-
-  if (name.length < 1) return showGate('Enter a name first.');
-  if (pin.length < 4) return showGate('The PIN needs at least 4 characters.');
-  if (stored && stored !== pin) {
-    return showGate('That PIN does not match the one set on this browser. Use “Forgot PIN?” below to choose a new one.');
-  }
-  if (!stored) write(KEYS.pin, pin);
-
-  state.user = name;
-  write(KEYS.user, name);
-  $('#gate-pin').value = '';
   registerThisMachine();
-  showApp();
-});
-
-$('#gate-reset').addEventListener('click', () => {
-  clear(KEYS.pin);
-  clear(KEYS.user);
-  state.user = null;
-  showGate('Lock reset. Pick a new PIN — your computers stay listed.');
-});
-
-$('#btn-lock').addEventListener('click', () => {
-  clear(KEYS.user);
-  clear(KEYS.pin);
-  state.user = null;
-  $('#gate-pin').value = '';
-  showGate();
-});
+  renderAll();
+}
 
 start();
