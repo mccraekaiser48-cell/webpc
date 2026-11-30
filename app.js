@@ -249,7 +249,9 @@ $('#gate-form').addEventListener('submit', (event) => {
 
   if (name.length < 1) return showGate('Enter a name first.');
   if (pin.length < 4) return showGate('The PIN needs at least 4 characters.');
-  if (stored && stored !== pin) return showGate('That PIN does not match the one set on this device.');
+  if (stored && stored !== pin) {
+    return showGate('That PIN does not match the one set on this browser. Use “Forgot PIN?” below to choose a new one.');
+  }
   if (!stored) write(KEYS.pin, pin);
 
   state.user = name;
@@ -262,13 +264,8 @@ $('#gate-form').addEventListener('submit', (event) => {
 $('#gate-reset').addEventListener('click', () => {
   clear(KEYS.pin);
   clear(KEYS.user);
-  clear(KEYS.devices);
-  clear(KEYS.deviceId);
   state.user = null;
-  state.devices = [];
-  state.deviceId = null;
-  ensureDeviceId();
-  showGate('Portal reset. Choose a new PIN.');
+  showGate('Lock reset. Pick a new PIN — your computers stay listed.');
 });
 
 $('#btn-lock').addEventListener('click', () => {
