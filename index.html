@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebPC — your computers, in the browser</title>
+<meta name="description" content="Sign in, see your computers, connect to them from any browser.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b1220'/%3E%3Crect x='18' y='26' width='64' height='42' rx='6' fill='none' stroke='%2338e1c8' stroke-width='6'/%3E%3Cpath d='M38 80h24' stroke='%2338e1c8' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<div class="aura" aria-hidden="true"></div>
+
+<!-- sign in -->
+<section id="gate" class="gate">
+  <form id="gate-form" class="panel gate-card" autocomplete="on">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+        <rect x="2.5" y="4" width="19" height="12.5" rx="2.2"/>
+        <path d="M8.5 20.5h7"/>
+      </svg>
+    </div>
+    <h1>WebPC</h1>
+    <p class="lede">Sign in, and this browser picks up the PC it's running on.</p>
+
+    <label class="field">
+      <span>Your name</span>
+      <input id="gate-name" name="name" autocomplete="name" placeholder="Alex" required maxlength="40">
+    </label>
+
+    <label class="field">
+      <span>PIN</span>
+      <input id="gate-pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password"
+             placeholder="At least 4 characters" required minlength="4" maxlength="64">
+    </label>
+
+    <p id="gate-error" class="error" role="alert" hidden></p>
+
+    <button class="btn primary wide" type="submit">Unlock</button>
+
+    <p class="fineprint">
+      This lock lives in this browser only — there is no account server behind it yet.
+      <button type="button" id="gate-reset" class="linklike">Forgot PIN?</button>
+    </p>
+  </form>
+</section>
+
+<!-- portal -->
+<section id="app" class="app" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot-live" aria-hidden="true"></span>
+      <strong>WebPC</strong>
+      <span class="sep">/</span>
+      <span id="whoami" class="muted"></span>
+    </div>
+    <div class="top-actions">
+      <button id="btn-rescan" class="btn ghost" type="button">Re-scan</button>
+      <button id="btn-settings" class="btn ghost" type="button">Settings</button>
+      <button id="btn-lock" class="btn ghost" type="button">Lock</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="headline">
+      <h2 id="greeting">Good evening.</h2>
+      <p id="subgreeting" class="lede"></p>
+    </div>
+
+    <h3 class="section-title">Your computers</h3>
+    <div id="grid" class="grid" aria-live="polite"></div>
+
+    <section class="panel specs-panel">
+      <div class="panel-head">
+        <h3>Detected on this device</h3>
+        <span id="scan-stamp" class="muted small"></span>
+      </div>
+      <dl id="specs" class="specs"></dl>
+    </section>
+
+    <p class="fineprint center">
+      Connect needs a WebPC server reachable from this browser.
+      <button type="button" class="linklike" data-open-setup>How to set that up</button>
+    </p>
+  </main>
+</section>
+
+<!-- settings -->
+<dialog id="dlg-settings" class="modal">
+  <form method="dialog" id="settings-form">
+    <h3>Settings</h3>
+
+    <label class="field">
+      <span>Display name</span>
+      <input id="set-name" maxlength="40" placeholder="Alex">
+    </label>
+
+    <label class="field">
+      <span>Remote gateway address</span>
+      <input id="set-gateway" type="url" placeholder="https://pcs.example.com:8443" spellcheck="false">
+    </label>
+    <p class="fineprint">
+      The address of the WebPC server that fronts your machines. Leave it blank until you have one —
+      you can also give each computer its own address.
+    </p>
+
+    <div class="row-actions">
+      <button type="button" id="btn-test" class="btn ghost">Test address</button>
+      <span id="test-result" class="muted small"></span>
+    </div>
+
+    <menu>
+      <button value="cancel" class="btn ghost" type="submit">Cancel</button>
+      <button value="save" class="btn primary" type="submit">Save</button>
+    </menu>
+  </form>
+</dialog>
+
+<!-- add a computer -->
+<dialog id="dlg-add" class="modal">
+  <form method="dialog" id="add-form">
+    <h3>Add a computer</h3>
+    <label class="field">
+      <span>Name</span>
+      <input id="add-name" required maxlength="40" placeholder="Studio PC">
+    </label>
+    <label class="field">
+      <span>Its address</span>
+      <input id="add-url" type="url" required placeholder="https://studio.example.com:8443" spellcheck="false">
+    </label>
+    <p class="fineprint">Whatever the WebPC server on that machine prints when it starts.</p>
+    <menu>
+      <button value="cancel" class="btn ghost" type="submit">Cancel</button>
+      <button value="save" class="btn primary" type="submit">Add</button>
+    </menu>
+  </form>
+</dialog>
+
+<!-- live session -->
+<dialog id="dlg-viewer" class="modal viewer">
+  <header class="viewer-head">
+    <strong id="viewer-title"></strong>
+    <div class="row-actions">
+      <a id="viewer-open" class="btn ghost" href="#" target="_blank" rel="noopener noreferrer">Open in new tab</a>
+      <button type="button" class="btn ghost" id="viewer-close">Close</button>
+    </div>
+  </header>
+  <div class="viewer-body">
+    <iframe id="viewer-frame" title="Remote session" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+    <p id="viewer-hint" class="viewer-hint" hidden>
+      Nothing showing? Some servers refuse to be embedded in a page — use “Open in new tab”.
+    </p>
+  </div>
+</dialog>
+
+<!-- setup help -->
+<dialog id="dlg-setup" class="modal">
+  <div>
+    <h3>Making Connect actually connect</h3>
+    <p class="lede">The page you're looking at is static — it can see the PC it runs in, but it can't reach
+      another machine on its own. Two small things do that:</p>
+    <ol class="steps">
+      <li><strong>A server</strong> — run the WebPC server on any machine you own (or a small VPS) so it's
+        reachable from the internet.</li>
+      <li><strong>An agent</strong> — install the matching agent on each computer you want to control. It
+        signs in to the server and shows up as online.</li>
+    </ol>
+    <p>Then paste the server's address into <em>Settings</em> (or give each PC its own address) and Connect
+      launches the live session right here.</p>
+    <p class="fineprint">
+      Reference project: <a href="https://github.com/powerpuffpenguin/webpc" target="_blank" rel="noopener noreferrer">powerpuffpenguin/webpc</a>
+      — remote desktop, shell and files over HTTP.
+    </p>
+    <menu>
+      <button value="ok" class="btn primary" type="submit">Got it</button>
+    </menu>
+  </div>
+</dialog>
+
+<script src="detect.js"></script>
+<script src="app.js"></script>
+<script src="portal.js"></script>
+</body>
+</html>
