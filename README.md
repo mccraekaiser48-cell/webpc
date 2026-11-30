@@ -1,16 +1,16 @@
 # WebPC portal
 
-A static portal for your own computers: sign in, it detects the machine the browser is running on,
+A static dashboard for your own computers: it detects the machine the browser is running on,
 lists your computers, and opens a live session when you point it at a WebPC server.
 
 **Live:** https://mccraekaiser48-cell.github.io/webpc/
+
+There is no sign-in screen. Opening the page shows the dashboard immediately.
 
 ## What is real, and what is not
 
 **Real, no server needed**
 
-- The sign-in gate (name + PIN) — but it is a *device lock*, kept in `localStorage` on that browser.
-  Anyone who can use that machine can read it. It is not account authentication.
 - Detection of the current machine: OS, browser, GPU, cores, memory, screen, timezone, language,
   network type, battery. All read from the browser, all refreshed by **Re-scan**.
 - The device list, per-machine names, per-machine addresses, and the Connect launcher.
@@ -34,9 +34,9 @@ Some servers refuse to be embedded in an iframe; the session dialog's **Open in 
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | Sign-in gate, portal, settings, add-computer and session dialogs |
+| `index.html` | Dashboard, settings, add-computer and session dialogs |
 | `detect.js` | Machine detection (OS, browser, GPU, screen, battery, network) |
-| `app.js` | Local sign-in state, device list, rendering |
+| `app.js` | Device list, rendering, boot |
 | `portal.js` | Device actions, dialogs, connect flow |
 | `style.css` | Dark UI, responsive grid, modal styling |
 
@@ -44,13 +44,12 @@ No build step, no dependencies — drop the files anywhere static.
 
 ## Hosting
 
-Serviced by GitHub Pages from `main` / `/ (root)`. Any other static host works the same way:
+Served by GitHub Pages from `main` / `/ (root)`. Any other static host works the same way:
 Cloudflare Pages, Netlify, or a plain web server.
 
-## Before you make it public
+## Security note
 
-- Replace the local PIN with real authentication (a server-issued session) if more than one person
-  will use it, or if it fronts machines you care about.
-- Serve anything holding a session over HTTPS only.
-- Keep the gateway server behind its own login; never expose an unauthenticated remote-desktop
-  endpoint to the open internet.
+With the gate gone, anyone who finds the page can read the device list and see the detected machine.
+Nothing on this page can control a computer by itself — that only works through the gateway address
+saved in a given browser, so protect the gateway (Cloudflare Access, or the WebPC login) rather than
+the portal.
